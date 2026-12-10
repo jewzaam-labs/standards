@@ -23,14 +23,18 @@ jobs:
           SHA: ${{ github.event.pull_request.head.sha }}
           DRAFT: ${{ github.event.pull_request.draft }}
           REPO: ${{ github.repository }}
+          # Per-repo setting: the account that posts the automated review.
+          REVIEWER: thelenorith
         run: |
           if [ "$DRAFT" = "true" ]; then echo "draft PR: reviewed once ready"; exit 0; fi
           # Marker is written by post-review.py; the review is a COMMENT pinned to the head commit.
           body=$(gh api "repos/$REPO/pulls/$PR/reviews" --paginate \
-            --jq "[.[] | select(.commit_id==\"$SHA\" and (.body|test(\"^(Automated review on behalf of|Review generated with) \")))] | last | .body // \"\"")
+            --jq "[.[] | select(.user.login==\"$REVIEWER\" and .commit_id==\"$SHA\" and (.body|test(\"^(Automated review on behalf of|Review generated with) \")))] | last | .body // \"\"")
           if [ -z "$body" ]; then echo "::error::no automated review at ${SHA:0:7} yet"; exit 1; fi
           found=$(printf '%s\n' "$body" | grep -m1 '^Summary:' || true)
           echo "$found"
+          # Fail closed: a missing or reworded Summary line must not pass.
+          if [ -z "$found" ]; then echo "::error::no Summary line in the review"; exit 1; fi
           if printf '%s' "$found" | grep -Eq '[0-9]+ (critical|important)'; then
             echo "::error::automated review has critical/important findings"; exit 1
           fi

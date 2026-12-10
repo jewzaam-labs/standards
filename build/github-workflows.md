@@ -24,6 +24,7 @@ short descriptive name and invoke multiple targets as sequential steps
 |----------|----------|-------------|
 | `version-check` | [version-check.yml](templates/workflows/version-check.yml) | Validate semver format, source consistency, and version bump |
 | `test-reachability` | [test-reachability.yml](templates/workflows/test-reachability.yml) | Verify all content files are reachable from entry points |
+| `automated-review` | [automated-review.yml](templates/workflows/automated-review.yml) | Require the automated PR review at head with no critical/important findings; see [automated-review.md](automated-review.md) |
 | `fabcheck` | [fabcheck.yml](templates/workflows/fabcheck.yml) | Foreign-API binding completeness check (migrate into `quality` when adopted) |
 
 ### Mutation Testing

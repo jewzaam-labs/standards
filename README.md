@@ -44,6 +44,7 @@ This project follows the [Work Standards](https://github.com/jewzaam/standards).
 | [Skill Hook Registration](common/skill-hook-registration.md) | Skill ships `hooks/register.claude.json` / `hooks/register.codex.json` next to the hook; config repo reconcile globs and merges it; `# KEEP: <reason>` marker |
 | [Supply Chain](common/supply-chain.md) | Quarantine, publisher-API SHA-256 verification, scan, lockfile, `--ignore-scripts`, 14-day age |
 | [Secrets Handling](common/secrets-handling.md) | No tokens on command lines or in logs, token file ACL, pre-commit secret scan |
+| [CODEOWNERS](common/codeowners.md) | Every repo has `.github/CODEOWNERS` (`* @owner`) so the ruleset's code owner review is not a no-op; no CI check |
 
 ## [Python](python/README.md)
 

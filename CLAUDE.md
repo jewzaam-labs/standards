@@ -63,6 +63,7 @@ When adding a new standard or template:
 - [common/documentation-diagrams.md](common/documentation-diagrams.md) — Mermaid diagram structure, port labeling, colors, legends, connectivity tables, ref arch layout, citation discipline
 - [common/supply-chain.md](common/supply-chain.md) — quarantine, publisher-API SHA-256 verification, scan, lockfile, `--ignore-scripts`, 14-day age
 - [common/secrets-handling.md](common/secrets-handling.md) — no tokens on command lines or in logs, token file ACL, pre-commit secret scan with literal fixture exemptions
+- [common/codeowners.md](common/codeowners.md) — every repo has `.github/CODEOWNERS` (`* @owner`) so the ruleset's code owner review is not a no-op; no CI check
 
 Knowledgebase counterpart in [jewzaam/knowledgebase](https://github.com/jewzaam/knowledgebase):
 

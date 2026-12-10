@@ -110,6 +110,7 @@ Knowledgebase counterpart in [jewzaam/knowledgebase](https://github.com/jewzaam/
 | [Makefile](build/makefile.md) | Build targets and conventions |
 | [GitHub Workflows](build/github-workflows.md) | CI/CD pipeline configuration |
 | [Fabcheck](build/fabcheck.md) | Fabcheck opt-in steps, Make include, CI workflow |
+| [Automated Review Gate](build/automated-review.md) | Opt-in required check: automated PR review at head, no critical/important findings |
 | [GHCR Publishing](build/ghcr-publish.md) | Classic PAT for manual, `GITHUB_TOKEN` for Actions, OCI source label, push recipes |
 | [JSON Schema Validation](build/json-schema-validation.md) | `npx ajv` invocation, required flags, Make target shape |
 | [Local Workflow Testing](build/local-workflow-testing.md) | act install (worktree fork), pinned runner digest, required flags, usage |
@@ -124,6 +125,7 @@ Knowledgebase counterparts (mechanics, vendor behavior) live in [jewzaam/knowled
 | [quality.yml](build/templates/workflows/quality.yml) | Format check + lint + type check (Python 3.14) |
 | [test-reachability.yml](build/templates/workflows/test-reachability.yml) | Verify document reachability from entry points |
 | [version-check.yml](build/templates/workflows/version-check.yml) | Validate semver (optional, copy when opting in) |
+| [automated-review.yml](build/templates/workflows/automated-review.yml) | Require the automated review at the PR head (optional) |
 | [fabcheck.yml](build/templates/workflows/fabcheck.yml) | Run fabcheck on push/PR, annotate missing findings, upload verdict |
 
 ### Build Templates

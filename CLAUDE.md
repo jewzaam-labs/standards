@@ -128,6 +128,7 @@ Knowledgebase counterpart in [jewzaam/knowledgebase](https://github.com/jewzaam/
 - [build/makefile.md](build/makefile.md) — Makefile conventions, required targets, `PACKAGE_NAME`, `VENV_DIR`
 - [build/github-workflows.md](build/github-workflows.md) — workflow conventions, Python versions, triggers
 - [build/fabcheck.md](build/fabcheck.md) — fabcheck opt-in steps, Make include, CI workflow
+- [build/automated-review.md](build/automated-review.md) — opt-in `automated-review` check: requires the automated PR review at head with no critical/important findings; branch-protection setup
 - [build/ghcr-publish.md](build/ghcr-publish.md) — GHCR publishing rules: classic PAT for manual, `GITHUB_TOKEN` for Actions, OCI source label, push recipes
 - [build/json-schema-validation.md](build/json-schema-validation.md) — `npx ajv` invocation, required flags, Make target shape
 - [build/local-workflow-testing.md](build/local-workflow-testing.md) — act install (worktree fork), pinned runner digest, required flags, usage
@@ -137,6 +138,7 @@ Knowledgebase counterpart in [jewzaam/knowledgebase](https://github.com/jewzaam/
 - [build/templates/workflows/quality.yml](build/templates/workflows/quality.yml) — format check + lint + typecheck (Python 3.14)
 - [build/templates/workflows/test-reachability.yml](build/templates/workflows/test-reachability.yml) — document reachability check
 - [build/templates/workflows/version-check.yml](build/templates/workflows/version-check.yml) — semver validation (optional)
+- [build/templates/workflows/automated-review.yml](build/templates/workflows/automated-review.yml) — gate on the automated review at the PR head (optional)
 - [build/templates/workflows/fabcheck.yml](build/templates/workflows/fabcheck.yml) — run fabcheck on push/PR, annotate missing findings, upload verdict (optional)
 
 Knowledgebase counterparts (mechanics, vendor quirks) live in [jewzaam/knowledgebase](https://github.com/jewzaam/knowledgebase):

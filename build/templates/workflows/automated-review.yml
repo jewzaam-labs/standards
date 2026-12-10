@@ -1,0 +1,36 @@
+# Gate: a ready PR needs the automated review (jewzaam-reviews) at its head commit with no critical or important findings.
+# Standard: build/automated-review.md. Require the check "automated-review" in branch protection or a ruleset.
+name: automated-review
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, ready_for_review]
+  pull_request_review:
+    types: [submitted, dismissed]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  automated-review:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require automated review at head
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          DRAFT: ${{ github.event.pull_request.draft }}
+          REPO: ${{ github.repository }}
+        run: |
+          if [ "$DRAFT" = "true" ]; then echo "draft PR: reviewed once ready"; exit 0; fi
+          # Marker is written by post-review.py; the review is a COMMENT pinned to the head commit.
+          body=$(gh api "repos/$REPO/pulls/$PR/reviews" --paginate \
+            --jq "[.[] | select(.commit_id==\"$SHA\" and (.body|test(\"^(Automated review on behalf of|Review generated with) \")))] | last | .body // \"\"")
+          if [ -z "$body" ]; then echo "::error::no automated review at ${SHA:0:7} yet"; exit 1; fi
+          found=$(printf '%s\n' "$body" | grep -m1 '^Summary:' || true)
+          echo "$found"
+          if printf '%s' "$found" | grep -Eq '[0-9]+ (critical|important)'; then
+            echo "::error::automated review has critical/important findings"; exit 1
+          fi

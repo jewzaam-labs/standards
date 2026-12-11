@@ -312,6 +312,63 @@ manifest, package index entry, registry submission) to a repo the user does
 not control. Project-specific applications of the pattern live in each
 project's own docs; this is the shape they share.
 
+### Untrusted PRs and privileged work
+
+A workflow that runs PR-controlled code (checkout of the PR head, build,
+test, a script from the PR) must not hold secrets or a write token. Fork PRs
+and PRs from any non-owner are untrusted input.
+
+1. **Default: `pull_request`, read-only.** Declare `permissions: contents:
+   read` explicitly. No secrets in any job that runs PR code. For fork PRs
+   GitHub already withholds secrets and downgrades the token on this event;
+   do not work around that.
+2. **Privileged follow-up: split into two workflows.** The untrusted
+   workflow (`pull_request`) does the work and uploads the result as an
+   artifact. A second workflow triggered by `workflow_run` runs in the base
+   repo, downloads the artifact, and does the privileged step (post a
+   comment, set a label, call an API with a secret).
+   - Guard the second job with
+     `if: github.event.workflow_run.event == 'pull_request'`.
+   - Treat the artifact as data: never `eval`, source, or execute it, and
+     never interpolate its content into a `run:` script.
+   - Check out the base branch, not the PR head.
+3. **`pull_request_target` only when no PR-controlled code runs.** Fits
+   labeling and commenting with the base-repo token. If a
+   `pull_request_target` job must check out PR code, it needs both an `if:`
+   guard on the PR's actor and branch and a header comment stating why it is
+   safe and that the guard must not be removed.
+4. **Pin and scope.** Pin third-party actions to a full commit SHA with the
+   version in a trailing comment. Give every job explicit least-privilege
+   `permissions:`; use `permissions: read-all` or narrower at workflow level
+   when jobs differ.
+
+Worked example: `syntara-orchestration/syntara` keeps its test workflows on
+`pull_request` and posts OpenAPI breaking-change comments from a separate
+`workflow_run` workflow (`openapi-breaking-changes.yml` uploads,
+`openapi-breaking-changes-comment.yml` posts).
+
+#### AI review jobs
+
+An AI-review job (for example `anthropics/claude-code-action`) holds a
+long-lived credential and consumes a subscription or API budget, so apply
+the rules above strictly:
+
+- The credential (`CLAUDE_CODE_OAUTH_TOKEN` or an API key) exists only in
+  the privileged job (`workflow_run` or `pull_request_target`), never in a
+  job that runs PR code.
+- Give the reviewer the diff as data, from the API or an artifact. Do not
+  check out and execute PR code, and give the reviewer no shell tools
+  beyond read-only ones. PR title, body, and diff content can carry prompt
+  injection.
+- A subscription OAuth token (`claude setup-token`) belongs to the account
+  that created it. Scope it as a secret to the specific repos that need it
+  rather than an organization-wide secret for all repos, and treat anyone
+  with write access to those repos as able to use it.
+- Reviews on the reviewing account's subscription share that account's
+  usage limits. Standard runner minutes are billed separately by GitHub:
+  free on public repos, drawn from the plan's included compute amount on
+  private repos.
+
 ## Migration from individual workflows
 
 Projects using the old per-check workflow pattern (5 separate workflows: `test-unit`,

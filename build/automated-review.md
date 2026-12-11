@@ -4,30 +4,46 @@ Opt-in CI check that makes the automated pull request review (jewzaam-reviews,
 posted as a review on the PR) a merge requirement. Not every repo uses it:
 copy it only where the review is wanted.
 
+## How findings are settled
+
+The review posts each critical/important finding as an inline thread. The rest
+follows from the threads, with no label or command:
+
+- **Fixed:** the author fixes it and resolves the thread.
+- **Disagreed:** the author replies with the reason and leaves the thread open.
+  A thread the author disagrees with is never resolved by the author.
+- **Re-review:** a new push gets a new review. A finding the new review sees again
+  that matches an open thread is not posted again. The reviewer stays silent, or
+  replies once in that thread with a rebuttal. It never replies twice.
+- **No ping-pong:** replies do not trigger a review, and the reviewer never
+  resolves a thread. A thread both sides still disagree on stays open, the check
+  stays red, and it goes to a code owner, who decides (resolve it, bypass, or
+  tell the author to fix it). What owners do is theirs to choose; the standard does
+  not script it.
+
+How the reviewer reads open threads is in the review tooling, not here.
+
 ## What it checks
 
 The `automated-review` check passes when the PR head commit has a review, posted
-by the configured `REVIEWER` account, whose body starts with `Automated review on behalf of` or `Review generated with`
-(the marker `post-review.py` writes) and whose `Summary:` line lists no
-`critical` or `important` findings (suggestions are fine). Otherwise it fails:
+by the configured `REVIEWER` account, whose body starts with
+`Automated review on behalf of` or `Review generated with` (the marker
+`post-review.py` writes), **and** no critical or important finding is open.
 
 | State | Result |
 |-------|--------|
 | Draft PR | pass (nothing to gate; the review runs once the PR is ready) |
 | No review at the head commit yet | fail ("no automated review ... yet") |
-| Review at head with critical or important findings | fail, except findings waived by reply (see Waiving) |
-| Review at head with no critical or important findings | pass |
+| Findings in that review's body (not on a changed line) | fail until a push gets a review without them; they cannot be resolved |
+| Unresolved review thread by `REVIEWER` that is not a suggestion (`#### S<n>:`) | fail |
+| Otherwise | pass |
 
-Only the most recent matching review at the head commit counts. The check fails
-closed: the `(found: ...)` counts in the `Summary:` line must match the known
-format (`no findings`, or `N critical|important|suggestion` items), so a missing
-or reworded Summary (for example after the plugin changes its text) fails until
-the workflow is updated.
-
-A new push changes the head commit, so the old review no longer counts and the
-check fails until the new review is posted. The workflow also runs on
-`pull_request_review` and `pull_request_review_comment`, so posting the review or a
-`/waive` reply re-evaluates it with no manual rerun.
+Only the most recent matching review at the head commit counts. Threads count
+from every review on the PR, not just the head review. A `REVIEWER` thread that
+is not a recognisable finding blocks too, so a changed finding format fails
+closed. Suggestions never block. The workflow runs on `pull_request_review` and
+`pull_request_review_thread`, so a review or a resolved thread re-evaluates the
+check with no manual rerun.
 
 ## Red until reviewed: tooling must not count this check as CI
 
@@ -37,27 +53,6 @@ health (review automation, CI watchers, "CI failing" notices to the author) must
 **exclude `automated-review`**: do not hold a review back while it is the only
 red check, and do not report it to the author as a CI failure. GitHub Actions
 has no pending state for a job, so the exclusion lives in the consumers.
-
-## Waiving a finding
-
-The review does not read replies, so a finding the author declined stays red on
-that head commit. Waive that finding, not the PR: reply in the finding's inline
-thread with a line `/waive <reason>`. The check passes when every critical or
-important finding has such a reply.
-
-- The reply must come from a repository `OWNER` or `MEMBER` (GitHub's
-  `author_association`) who is not the PR author. The author cannot waive their
-  own findings. In an organization, `MEMBER` is any org member: that is the
-  trust boundary, so it is weaker than admin bypass.
-- Only inline findings can be waived. A finding the review put in its body
-  (it was not on a changed line) cannot, and neither can one the workflow cannot
-  find as a `#### C<n>:` / `#### I<n>:` block; the check fails closed when the
-  Summary counts more critical/important findings than it finds blocks.
-- A waiver belongs to one finding on one review. A push produces a new review
-  and new threads, so a repeated finding must be waived again. Findings not
-  waived stay blocking.
-- Automation that ignores repeat findings (the review re-raises declined ones)
-  must treat a `/waive` reply as the decline record.
 
 ## Opting in
 
@@ -81,8 +76,9 @@ can defeat the gate in the PR it gates.
 ## Notes
 
 - The review is produced outside Actions (a host-side agent), so the check only
-  reads it through the reviews API. It needs `pull-requests: read` and nothing else.
-- Admin bypass of the branch rule, a `/waive` reply from an org `MEMBER`, and an
-  unprotected workflow file (above), are the ways around this gate; it checks only that a clean review exists.
-- Fixing a finding means pushing a commit (new head, new review). Resolving the
-  thread without a push does not change the result.
+  reads it through the reviews API and GraphQL review threads. It needs
+  `pull-requests: read` and nothing else.
+- Admin bypass of the branch rule, a code owner resolving a thread, and an
+  unprotected workflow file (above) are the ways around this gate. The PR author can
+  also resolve a thread; not resolving a disagreed one is a rule they follow, not
+  something the check enforces.

@@ -359,6 +359,13 @@ and PRs from any non-owner are untrusted input.
    version in a trailing comment. Set `permissions: {}` (or
    `contents: read`) at workflow level and grant each job only what it
    needs.
+5. **Author-controlled text is untrusted everywhere.** In any job that
+   holds a secret or a write token (`pull_request_target`, `workflow_run`),
+   treat PR title, body, branch name (`head.ref`), commit messages, and
+   labels-from-authors as untrusted. Pass them only through `env:` and read
+   the environment variable. Never put a `${{ }}` expression for them inside
+   a `run:` script or `actions/github-script` source. This injects commands
+   without any PR code being checked out.
 
 Worked example: `syntara-orchestration/syntara` keeps its test workflows on
 `pull_request` and posts OpenAPI breaking-change comments from a separate

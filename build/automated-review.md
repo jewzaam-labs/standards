@@ -32,14 +32,24 @@ check fails until the new review is posted. The workflow also runs on
    to `.github/workflows/` and set `REVIEWER` to the account that posts the
    review (default `thelenorith`).
 2. Merge it, then open one PR so the check name `automated-review` exists.
-3. In the repo settings, add a branch protection rule or ruleset for the default
+3. Protect the gate itself (see below).
+4. In the repo settings, add a branch protection rule or ruleset for the default
    branch with **Require status checks to pass** and select `automated-review`.
+
+## Protecting the gate
+
+The workflow is an ordinary in-repo file, so a PR can edit it (or `REVIEWER`)
+and pass its own check. Require CODEOWNERS review for `.github/workflows/` (see
+[common/codeowners.md](../common/codeowners.md)) with "Require review from Code
+Owners" enabled, or run the check as an organization ruleset required workflow,
+which the PR cannot change. Without one of these, anyone who can push a branch
+can defeat the gate in the PR it gates.
 
 ## Notes
 
 - The review is produced outside Actions (a host-side agent), so the check only
   reads it through the reviews API. It needs `pull-requests: read` and nothing else.
-- Merging early is an admin bypass; the check is not a secret store of truth,
-  it is a gate on the review existing and being clean.
+- Admin bypass of the branch rule, and an unprotected workflow file (above),
+  are the ways around this gate; it checks only that a clean review exists.
 - Fixing a finding means pushing a commit (new head, new review). Resolving the
   thread without a push does not change the result.

@@ -333,14 +333,19 @@ and PRs from any non-owner are untrusted input.
      never interpolate its content into a `run:` script.
    - Check out the base branch, not the PR head.
 3. **`pull_request_target` only when no PR-controlled code runs.** Fits
-   labeling and commenting with the base-repo token. If a
-   `pull_request_target` job must check out PR code, it needs both an `if:`
-   guard on the PR's actor and branch and a header comment stating why it is
+   labeling and commenting with the base-repo token. Do not check out or
+   run PR code in a `pull_request_target` job. If a flow truly needs it,
+   gate it on a check that cannot be forged by the PR author, not on the
+   actor name or branch name (both are attacker-controlled on fork PRs):
+   same-repo heads only
+   (`github.event.pull_request.head.repo.full_name == github.repository`),
+   and/or a label a maintainer applies after review, with the checkout
+   pinned to the reviewed commit SHA. Add a header comment stating why it is
    safe and that the guard must not be removed.
 4. **Pin and scope.** Pin third-party actions to a full commit SHA with the
-   version in a trailing comment. Give every job explicit least-privilege
-   `permissions:`; use `permissions: read-all` or narrower at workflow level
-   when jobs differ.
+   version in a trailing comment. Set `permissions: {}` (or
+   `contents: read`) at workflow level and grant each job only what it
+   needs.
 
 Worked example: `syntara-orchestration/syntara` keeps its test workflows on
 `pull_request` and posts OpenAPI breaking-change comments from a separate

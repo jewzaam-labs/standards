@@ -4,7 +4,7 @@ name: automated-review
 
 on:
   pull_request:
-    types: [opened, reopened, synchronize, ready_for_review]
+    types: [opened, reopened, synchronize, ready_for_review, labeled, unlabeled]
   pull_request_review:
     types: [submitted, dismissed]
 
@@ -22,6 +22,8 @@ jobs:
           PR: ${{ github.event.pull_request.number }}
           SHA: ${{ github.event.pull_request.head.sha }}
           DRAFT: ${{ github.event.pull_request.draft }}
+          # Waiver: a human-applied label for findings the author declined (the review never reads replies).
+          WAIVED: ${{ contains(github.event.pull_request.labels.*.name, 'review-waived') }}
           REPO: ${{ github.repository }}
           # Per-repo setting: the account that posts the automated review.
           REVIEWER: thelenorith
@@ -31,6 +33,7 @@ jobs:
           # --paginate emits one JSON array per page; slurp them so "last" is the newest across all pages.
           body=$(gh api "repos/$REPO/pulls/$PR/reviews" --paginate | jq -rs --arg r "$REVIEWER" --arg s "$SHA" \
             '[.[][] | select(.user.login==$r and .commit_id==$s and (.body|test("^(Automated review on behalf of|Review generated with) ")))] | last | .body // ""')
+          if [ "$WAIVED" = "true" ]; then echo "::notice::review-waived label set: gate waived (see PR timeline for who applied it)"; exit 0; fi
           if [ -z "$body" ]; then echo "::error::no automated review at ${SHA:0:7} yet"; exit 1; fi
           # Allow-list parse of "(found: <counts>)": any unrecognised wording fails, so plugin text drift cannot pass.
           counts=$(printf '%s\n' "$body" | sed -n 's/^Summary:.*(found: \(.*\))\.$/\1/p' | head -1)

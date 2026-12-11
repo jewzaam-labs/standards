@@ -339,9 +339,13 @@ and PRs from any non-owner are untrusted input.
    actor name or branch name (both are attacker-controlled on fork PRs):
    same-repo heads only
    (`github.event.pull_request.head.repo.full_name == github.repository`),
-   and/or a label a maintainer applies after review, with the checkout
-   pinned to the reviewed commit SHA. Add a header comment stating why it is
-   safe and that the guard must not be removed.
+   and/or a label a maintainer applies after review. Where PR code runs,
+   prefer the label gate over the same-repo check. With a label gate, check
+   out the exact commit SHA the maintainer reviewed (captured when the label
+   was applied, not `github.event.pull_request.head.sha` read at run time),
+   and remove the label on every `synchronize` event so a push after
+   review needs a fresh review. Add a header comment stating why it is safe
+   and that the guard must not be removed.
 4. **Pin and scope.** Pin third-party actions to a full commit SHA with the
    version in a trailing comment. Set `permissions: {}` (or
    `contents: read`) at workflow level and grant each job only what it
@@ -362,9 +366,12 @@ the rules above strictly:
   the privileged job (`workflow_run` or `pull_request_target`), never in a
   job that runs PR code.
 - Give the reviewer the diff as data, from the API or an artifact. Do not
-  check out and execute PR code, and give the reviewer no shell tools
-  beyond read-only ones. PR title, body, and diff content can carry prompt
-  injection.
+  check out and execute PR code. Give the reviewer no shell at all, and
+  only file-read tools limited to the diff or artifact directory. The
+  credential must not be readable from the tool environment (not in a file
+  or environment variable the reviewer's tools can reach). PR title, body,
+  and diff content can carry prompt injection, and the review output is
+  posted to a public place, so anything the reviewer can read can leak.
 - A subscription OAuth token (`claude setup-token`) belongs to the account
   that created it. Scope it as a secret to the specific repos that need it
   rather than an organization-wide secret for all repos, and treat anyone

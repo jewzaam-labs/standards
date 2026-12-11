@@ -19,8 +19,10 @@ by the configured `REVIEWER` account, whose body starts with `Automated review o
 | Review at head with no critical or important findings | pass |
 
 Only the most recent matching review at the head commit counts. The check fails
-closed: a review with no `Summary:` line (for example after the plugin changes
-its text) fails until the workflow is updated.
+closed: the `(found: ...)` counts in the `Summary:` line must match the known
+format (`no findings`, or `N critical|important|suggestion` items), so a missing
+or reworded Summary (for example after the plugin changes its text) fails until
+the workflow is updated.
 
 A new push changes the head commit, so the old review no longer counts and the
 check fails until the new review is posted. The workflow also runs on

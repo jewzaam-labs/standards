@@ -13,6 +13,7 @@ by the configured `REVIEWER` account, whose body starts with `Automated review o
 
 | State | Result |
 |-------|--------|
+| `review-waived` label on the PR | pass (see Waiving) |
 | Draft PR | pass (nothing to gate; the review runs once the PR is ready) |
 | No review at the head commit yet | fail ("no automated review ... yet") |
 | Review at head with critical or important findings | fail |
@@ -27,6 +28,31 @@ the workflow is updated.
 A new push changes the head commit, so the old review no longer counts and the
 check fails until the new review is posted. The workflow also runs on
 `pull_request_review`, so posting the review re-evaluates it with no manual rerun.
+
+## Red until reviewed: tooling must not count this check as CI
+
+A new PR is red until the review lands on its head commit; the only fix is the
+review itself, so the author has nothing to act on. Anything that judges PR
+health (review automation, CI watchers, "CI failing" notices to the author) must
+**exclude `automated-review`**: do not hold a review back while it is the only
+red check, and do not report it to the author as a CI failure. GitHub Actions
+has no pending state for a job, so the exclusion lives in the consumers.
+
+## Waiving
+
+The review does not read replies, so a finding the author declined stays red on
+that head commit. Apply the `review-waived` label to pass the gate without an
+admin bypass of the branch rule. Rules:
+
+- Apply it only after replying to each declined finding on the PR with the
+  reason; the label is the record that a human accepted the decision.
+- It waives the whole check at the current PR, all commits. Remove the label if
+  later pushes add findings you do not want to waive.
+- The label event shows who applied it in the PR timeline. Restrict who may
+  label (triage permission and up) via repo roles; a waiver is as trusted as
+  admin bypass but visible.
+- Automation that ignores repeat findings (the review re-raises declined ones)
+  treats a waived PR as done: it neither re-reviews nor reports the check.
 
 ## Opting in
 
@@ -51,7 +77,7 @@ can defeat the gate in the PR it gates.
 
 - The review is produced outside Actions (a host-side agent), so the check only
   reads it through the reviews API. It needs `pull-requests: read` and nothing else.
-- Admin bypass of the branch rule, and an unprotected workflow file (above),
-  are the ways around this gate; it checks only that a clean review exists.
+- Admin bypass of the branch rule, the `review-waived` label, and an unprotected
+  workflow file (above), are the ways around this gate; it checks only that a clean review exists.
 - Fixing a finding means pushing a commit (new head, new review). Resolving the
   thread without a push does not change the result.

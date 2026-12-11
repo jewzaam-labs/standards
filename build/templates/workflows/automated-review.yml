@@ -4,9 +4,11 @@ name: automated-review
 
 on:
   pull_request:
-    types: [opened, reopened, synchronize, ready_for_review, labeled, unlabeled]
+    types: [opened, reopened, synchronize, ready_for_review]
   pull_request_review:
     types: [submitted, dismissed]
+  pull_request_review_comment:
+    types: [created]
 
 permissions:
   contents: read
@@ -22,8 +24,7 @@ jobs:
           PR: ${{ github.event.pull_request.number }}
           SHA: ${{ github.event.pull_request.head.sha }}
           DRAFT: ${{ github.event.pull_request.draft }}
-          # Waiver: a human-applied label for findings the author declined (the review never reads replies).
-          WAIVED: ${{ contains(github.event.pull_request.labels.*.name, 'review-waived') }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
           REPO: ${{ github.repository }}
           # Per-repo setting: the account that posts the automated review.
           REVIEWER: thelenorith
@@ -31,9 +32,9 @@ jobs:
           if [ "$DRAFT" = "true" ]; then echo "draft PR: reviewed once ready"; exit 0; fi
           # Marker is written by post-review.py; the review is a COMMENT pinned to the head commit.
           # --paginate emits one JSON array per page; slurp them so "last" is the newest across all pages.
-          body=$(gh api "repos/$REPO/pulls/$PR/reviews" --paginate | jq -rs --arg r "$REVIEWER" --arg s "$SHA" \
-            '[.[][] | select(.user.login==$r and .commit_id==$s and (.body|test("^(Automated review on behalf of|Review generated with) ")))] | last | .body // ""')
-          if [ "$WAIVED" = "true" ]; then echo "::notice::review-waived label set: gate waived (see PR timeline for who applied it)"; exit 0; fi
+          rv=$(gh api "repos/$REPO/pulls/$PR/reviews" --paginate | jq -s --arg r "$REVIEWER" --arg s "$SHA" \
+            '[.[][] | select(.user.login==$r and .commit_id==$s and (.body|test("^(Automated review on behalf of|Review generated with) ")))] | last // {}')
+          body=$(printf '%s' "$rv" | jq -r '.body // ""'); rid=$(printf '%s' "$rv" | jq -r '.id // empty')
           if [ -z "$body" ]; then echo "::error::no automated review at ${SHA:0:7} yet"; exit 1; fi
           # Allow-list parse of "(found: <counts>)": any unrecognised wording fails, so plugin text drift cannot pass.
           counts=$(printf '%s\n' "$body" | sed -n 's/^Summary:.*(found: \(.*\))\.$/\1/p' | head -1)
@@ -42,6 +43,24 @@ jobs:
           if ! printf '%s' "$counts" | grep -Eq "^(no findings|$item(, $item)*)$"; then
             echo "::error::unrecognised Summary format in the review"; exit 1
           fi
-          if printf '%s' "$counts" | grep -Eq '(^|, )[1-9][0-9]* (critical|important)'; then
-            echo "::error::automated review has critical/important findings"; exit 1
-          fi
+          if ! printf '%s' "$counts" | grep -Eq '(^|, )[1-9][0-9]* (critical|important)'; then exit 0; fi
+          # Critical/important findings: each is a "#### C0:" / "#### I1:" block, inline (a review comment) or in the review body.
+          # An inline finding is waived by a reply line "/waive <reason>" from a repo OWNER/MEMBER who is not the PR author.
+          # The waiver lives on that head commit's review thread, so a new push (new review) needs fresh waivers.
+          hdr='^#### [CI][0-9]+:'
+          loose=$(printf '%s\n' "$body" | grep -Ec "$hdr" || true)
+          all=$(gh api "repos/$REPO/pulls/$PR/comments" --paginate | jq -s '[.[][]]')
+          inline=$(printf '%s' "$all" | jq --arg id "$rid" --arg a "$PR_AUTHOR" --arg h "$hdr" '
+            . as $c
+            | [ $c[] | select((.pull_request_review_id|tostring)==$id and (.body|test($h))) ] as $f
+            | { total: ($f|length),
+                open: [ $f[] | .id as $i
+                        | select(([ $c[] | select(.in_reply_to_id==$i and .user.login!=$a
+                                       and (.author_association|IN("OWNER","MEMBER"))
+                                       and (.body|test("(^|\n)/waive( |\n|$)"))) ] | length) == 0) ] | length }')
+          total=$(( loose + $(printf '%s' "$inline" | jq .total) )); open=$(( loose + $(printf '%s' "$inline" | jq .open) ))
+          need=$(printf '%s' "$counts" | grep -Eo '[0-9]+ (critical|important)' | cut -d' ' -f1 | awk '{s+=$1} END{print s+0}')
+          # Fail closed if findings the Summary counts cannot be found as blocks (format drift).
+          if [ "$total" -lt "$need" ]; then echo "::error::$need critical/important per Summary, found $total finding blocks"; exit 1; fi
+          if [ "$open" -gt 0 ]; then echo "::error::$open critical/important finding(s) without a /waive reply"; exit 1; fi
+          echo "all critical/important findings waived by reply"

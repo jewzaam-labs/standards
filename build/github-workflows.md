@@ -332,6 +332,15 @@ and PRs from any non-owner are untrusted input.
    - Treat the artifact as data: never `eval`, source, or execute it, and
      never interpolate its content into a `run:` script.
    - Check out the base branch, not the PR head.
+   - Take the target of the privileged action (PR number, head SHA, repo)
+     from the `workflow_run` event payload (for example
+     `github.event.workflow_run.pull_requests` and `head_sha`) or from an
+     API lookup, never from artifact content. Also require
+     `github.event.workflow_run.conclusion == 'success'` when the step
+     depends on the upstream job having passed.
+   - Validate every artifact field you do use (expected keys only, numeric
+     fields match digits only) before it reaches a `run:` script, an API
+     call, or a comment body.
 3. **`pull_request_target` only when no PR-controlled code runs.** Fits
    labeling and commenting with the base-repo token. Do not check out or
    run PR code in a `pull_request_target` job. If a flow truly needs it,

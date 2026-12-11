@@ -341,20 +341,13 @@ and PRs from any non-owner are untrusted input.
    - Validate every artifact field you do use (expected keys only, numeric
      fields match digits only) before it reaches a `run:` script, an API
      call, or a comment body.
-3. **`pull_request_target` only when no PR-controlled code runs.** Fits
-   labeling and commenting with the base-repo token. Do not check out or
-   run PR code in a `pull_request_target` job. If a flow truly needs it,
-   gate it on a check that cannot be forged by the PR author, not on the
-   actor name or branch name (both are attacker-controlled on fork PRs):
-   same-repo heads only
-   (`github.event.pull_request.head.repo.full_name == github.repository`),
-   and/or a label a maintainer applies after review. Where PR code runs,
-   prefer the label gate over the same-repo check. With a label gate, check
-   out the exact commit SHA the maintainer reviewed (captured when the label
-   was applied, not `github.event.pull_request.head.sha` read at run time),
-   and remove the label on every `synchronize` event so a push after
-   review needs a fresh review. Add a header comment stating why it is safe
-   and that the guard must not be removed.
+3. **`pull_request_target` never runs PR-controlled code.** It fits
+   labeling and commenting with the base-repo token. Do not check out, build,
+   or run PR code in a `pull_request_target` job, and do not give it the AI
+   review credential. A flow that must execute PR code uses the
+   `pull_request` + `workflow_run` split from item 2, not a gated
+   exception here: actor, branch, and label checks do not make PR code safe
+   to run with base-repo secrets or a write token.
 4. **Pin and scope.** Pin third-party actions to a full commit SHA with the
    version in a trailing comment. Set `permissions: {}` (or
    `contents: read`) at workflow level and grant each job only what it
@@ -372,8 +365,8 @@ long-lived credential and consumes a subscription or API budget, so apply
 the rules above strictly:
 
 - The credential (`CLAUDE_CODE_OAUTH_TOKEN` or an API key) exists only in
-  the privileged job (`workflow_run` or `pull_request_target`), never in a
-  job that runs PR code.
+  the privileged `workflow_run` job, never in a `pull_request` or
+  `pull_request_target` job and never in a job that runs PR code.
 - Give the reviewer the diff as data, from the API or an artifact. Do not
   check out and execute PR code. Give the reviewer no shell at all, and
   only file-read tools limited to the diff or artifact directory. The

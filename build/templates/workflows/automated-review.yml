@@ -29,12 +29,16 @@ jobs:
           if [ "$DRAFT" = "true" ]; then echo "draft PR: reviewed once ready"; exit 0; fi
           # Marker is written by post-review.py; the review is a COMMENT pinned to the head commit.
           # --paginate emits one JSON array per page; slurp them so "last" is the newest across all pages.
-          body=$(gh api "repos/$REPO/pulls/$PR/reviews" --paginate | jq -rs --arg r "$REVIEWER" --arg s "$SHA"             '[.[][] | select(.user.login==$r and .commit_id==$s and (.body|test("^(Automated review on behalf of|Review generated with) ")))] | last | .body // ""')
+          body=$(gh api "repos/$REPO/pulls/$PR/reviews" --paginate | jq -rs --arg r "$REVIEWER" --arg s "$SHA" \
+            '[.[][] | select(.user.login==$r and .commit_id==$s and (.body|test("^(Automated review on behalf of|Review generated with) ")))] | last | .body // ""')
           if [ -z "$body" ]; then echo "::error::no automated review at ${SHA:0:7} yet"; exit 1; fi
-          found=$(printf '%s\n' "$body" | grep -m1 '^Summary:' || true)
-          echo "$found"
-          # Fail closed: a missing or reworded Summary line must not pass.
-          if [ -z "$found" ]; then echo "::error::no Summary line in the review"; exit 1; fi
-          if printf '%s' "$found" | grep -Eq '[0-9]+ (critical|important)'; then
+          # Allow-list parse of "(found: <counts>)": any unrecognised wording fails, so plugin text drift cannot pass.
+          counts=$(printf '%s\n' "$body" | sed -n 's/^Summary:.*(found: \(.*\))\.$/\1/p' | head -1)
+          echo "found: $counts"
+          item='[0-9]+ (critical|important|suggestion)'
+          if ! printf '%s' "$counts" | grep -Eq "^(no findings|$item(, $item)*)$"; then
+            echo "::error::unrecognised Summary format in the review"; exit 1
+          fi
+          if printf '%s' "$counts" | grep -Eq '(^|, )[1-9][0-9]* (critical|important)'; then
             echo "::error::automated review has critical/important findings"; exit 1
           fi

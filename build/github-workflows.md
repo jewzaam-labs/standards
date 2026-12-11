@@ -341,6 +341,13 @@ and PRs from any non-owner are untrusted input.
    - Validate every artifact field you do use (expected keys only, numeric
      fields match digits only) before it reaches a `run:` script, an API
      call, or a comment body.
+   - Most `workflow_run` payload fields are not trusted either. Use only
+     the ones GitHub assigns: `workflow_run.id`, `head_sha`, and
+     `pull_requests[].number`. Treat `head_branch`, `display_title`,
+     `head_commit.message`, and any other author-controlled text as
+     untrusted. Never put a `${{ }}` expression for any of them inside a
+     `run:` script; pass it through `env:` and read the environment
+     variable.
 3. **`pull_request_target` never runs PR-controlled code.** It fits
    labeling and commenting with the base-repo token. Do not check out, build,
    or run PR code in a `pull_request_target` job, and do not give it the AI
@@ -371,7 +378,10 @@ the rules above strictly:
   check out and execute PR code. Give the reviewer no shell at all, and
   only file-read tools limited to the diff or artifact directory. The
   credential must not be readable from the tool environment (not in a file
-  or environment variable the reviewer's tools can reach). PR title, body,
+  or environment variable the reviewer's tools can reach). If the job
+  checks out the repository, set `persist-credentials: false` on
+  `actions/checkout` so `GITHUB_TOKEN` is not left in `.git/config`, or
+  skip the checkout. PR title, body,
   and diff content can carry prompt injection, and the review output is
   posted to a public place, so anything the reviewer can read can leak.
 - A subscription OAuth token (`claude setup-token`) belongs to the account

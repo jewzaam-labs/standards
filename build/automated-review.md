@@ -33,7 +33,8 @@ by the configured `REVIEWER` account, whose body starts with
 | State | Result |
 |-------|--------|
 | Draft PR | pass (nothing to gate; the review runs once the PR is ready) |
-| No review at the head commit yet | fail ("no automated review ... yet") |
+| No review at the head commit yet | no run: the required check is "Waiting for status to be reported" and blocks the merge |
+| A review by someone other than `REVIEWER` arrives before the automated one | fail ("no automated review ... yet"); re-run the failed run once the automated review is posted |
 | Findings in that review's body (not on a changed line) | fail until a push gets a review without them; they cannot be resolved |
 | Unresolved review thread by `REVIEWER` that is not a suggestion (`#### S<n>:`) | fail |
 | Otherwise | pass |
@@ -41,29 +42,35 @@ by the configured `REVIEWER` account, whose body starts with
 Only the most recent matching review at the head commit counts. Threads count
 from every review on the PR, not just the head review. A `REVIEWER` thread that
 is not a recognisable finding blocks too, so a changed finding format fails
-closed. Suggestions never block. The workflow runs on `pull_request`
-(opened, reopened, synchronize, ready_for_review) and on `pull_request_review`
-(submitted, dismissed), so a push or a posted review re-evaluates the check with
-no manual rerun. Resolving a thread starts nothing: GitHub has no workflow
+closed. Suggestions never block. The workflow runs only on `pull_request_review`
+(submitted, dismissed). A push or a PR becoming ready starts nothing: the review
+arrives some minutes later, a run that failed at once for lack of it would stay
+red in the checks list after a later run passed, and polling would hold a runner
+for the wait. With no run, a required check is "Waiting for status to be
+reported" ([GitHub docs](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks))
+and blocks the merge until the review is posted; the run that review starts
+decides once. Resolving a thread starts nothing: GitHub has no workflow
 trigger for it (`pull_request_review_thread` is a webhook event only, and a
 workflow that lists it fails to load), so re-run the check after resolving a
 thread, from the PR checks tab or with `gh run rerun`.
 
-## Red until reviewed: tooling must not count this check as CI
+## Pending until reviewed: tooling must not count this check as CI
 
-A new PR is red until the review lands on its head commit; the only fix is the
-review itself, so the author has nothing to act on. Anything that judges PR
-health (review automation, CI watchers, "CI failing" notices to the author) must
-**exclude `automated-review`**: do not hold a review back while it is the only
-red check, and do not report it to the author as a CI failure. GitHub Actions
-has no pending state for a job, so the exclusion lives in the consumers.
+A new PR has no `automated-review` run until the review lands on its head
+commit, and the required check waits; the only fix is the review itself, so the
+author has nothing to act on. Anything that judges PR health (review automation,
+CI watchers, "CI failing" notices to the author) must **exclude
+`automated-review`**: do not hold a review back while it is missing or the only
+non-green check, and do not report it to the author as a CI failure. It can
+still be red when a review by someone else arrives first, or while a thread
+stays open; neither is something the author fixes in the workflow.
 
 ## Opting in
 
 1. Copy [templates/workflows/automated-review.yml](templates/workflows/automated-review.yml)
    to `.github/workflows/` and set `REVIEWER` to the account that posts the
    review (default `thelenorith`).
-2. Merge it, then open one PR so the check name `automated-review` exists.
+2. Merge it. The check name `automated-review` exists after the first review run on a PR (type the name into the ruleset if it is not offered yet).
 3. Protect the gate itself (see below).
 4. In the repo settings, add a branch protection rule or ruleset for the default
    branch with **Require status checks to pass** and select `automated-review`.

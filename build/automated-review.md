@@ -41,9 +41,13 @@ by the configured `REVIEWER` account, whose body starts with
 Only the most recent matching review at the head commit counts. Threads count
 from every review on the PR, not just the head review. A `REVIEWER` thread that
 is not a recognisable finding blocks too, so a changed finding format fails
-closed. Suggestions never block. The workflow runs on `pull_request_review` and
-`pull_request_review_thread`, so a review or a resolved thread re-evaluates the
-check with no manual rerun.
+closed. Suggestions never block. The workflow runs on `pull_request`
+(opened, reopened, synchronize, ready_for_review) and on `pull_request_review`
+(submitted, dismissed), so a push or a posted review re-evaluates the check with
+no manual rerun. Resolving a thread starts nothing: GitHub has no workflow
+trigger for it (`pull_request_review_thread` is a webhook event only, and a
+workflow that lists it fails to load), so re-run the check after resolving a
+thread, from the PR checks tab or with `gh run rerun`.
 
 ## Red until reviewed: tooling must not count this check as CI
 

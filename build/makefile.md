@@ -538,6 +538,23 @@ The bump check uses `git merge-base` to find the common ancestor with mainline a
 compares the `pyproject.toml` version at that point against the current version.
 This works correctly for both feature branches and direct mainline commits.
 
+### Alternative: automatic patch releases
+
+Requiring every pull request to bump the version makes concurrently open pull requests collide on the version line (each merge forces
+the others to rebase). A project that releases from tags can drop the per-PR bump:
+
+- `pyproject.toml` holds the **floor**; a pull request does not edit it. `version-check` runs with `VERSION_AUTO=1`, which keeps checks 1
+  and 2 above and skips check 3.
+- On a push to the mainline that changes the application (not CI, docs or tests), the release workflow takes the highest `vX.Y.Z` tag,
+  adds one to the patch number (or uses the floor itself when the floor is higher), pushes that tag and starts the publish workflow on it.
+  A new minor or major release is deliberate: raise the floor with a `version-bump-minor` / `-major` pull request.
+- The build stamps the tag's version into `__version__` (for example a `--build-arg VERSION=` in the image build), so the released artifact
+  reports the tag, not the floor.
+- The release job must not be cancelled by a newer push (`cancel-in-progress` only for `pull_request`).
+
+Reference implementation: `jewzaam-labs/skyfolio` (`scripts/next-version.sh`, `scripts/version-check.sh`, `.github/workflows/version-check.yml`).
+Use the per-PR bump (above) where releases are cut by hand or the version must be visible in the source tree at every commit.
+
 ### Opting In
 
 1. Copy [version-check.mk](../python/templates/version-check.mk) to `make/` in your project

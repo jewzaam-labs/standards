@@ -23,18 +23,19 @@ This creates an entry in `.gitmodules` and records the pinned commit.
 ## Initializing Submodules
 
 ```bash
-make init
+git submodule update --init --recursive
 ```
 
-The `init` target wraps `git submodule update --init --recursive`. Use this after cloning a repo that contains submodules.
+Use this after cloning a repo that contains submodules.
 
 ## Updating Submodules
 
 ```bash
-make deinit init
+git submodule sync --recursive
+git submodule update --init --recursive
 ```
 
-The `deinit` target removes existing submodule checkouts and `init` re-clones them at the currently pinned commits. This is the cleanest way to sync submodules after pulling changes to `.gitmodules` or submodule refs.
+`sync` copies `.gitmodules` URL changes into the local config and `update` checks each submodule out at the commit the parent repo currently pins. Run both after pulling changes to `.gitmodules` or submodule refs.
 
 Periodically update the parent repo's pinned submodule references to keep them current.
 

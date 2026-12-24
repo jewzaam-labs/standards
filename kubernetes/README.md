@@ -17,3 +17,9 @@ to specific recurring failure modes rather than broad style guidance.
 - [non-root-sidecar-scripts.md](non-root-sidecar-scripts.md) — node-based
   non-root sidecars: `NPM_CONFIG_PREFIX` / `NPM_CONFIG_CACHE` for
   `npm install -g`, busybox-only tools because `apk add` needs root.
+- [configmap-reload.md](configmap-reload.md) — ConfigMap/Secret reload
+  strategies (Reloader preferred, Helm checksum, manual).
+- [podsecurity-restricted-pod.md](podsecurity-restricted-pod.md) — five
+  required Pod fields for the PodSecurity `restricted` profile + template.
+- [resource-limits.md](resource-limits.md) — set CPU request and memory
+  request/limit; omit CPU limit.

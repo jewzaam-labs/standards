@@ -2,7 +2,7 @@
 
 # Tkinter DPI Scaling
 
-HiDPI display detection and scaling for Tkinter applications on Linux/Wayland.
+HiDPI display detection and scaling for Tkinter applications on Linux/Wayland and Windows.
 
 ## The Problem
 

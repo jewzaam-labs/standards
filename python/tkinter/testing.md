@@ -25,10 +25,11 @@ They use real tkinter widgets with `withdraw()`, `invoke()`, and
 Manage a single `tk.Tk` root per test module. Multiple `Tk()` instances create
 separate Tcl interpreters with shared event queue interference.
 
-`root.withdraw()` makes the entire widget tree invisible — widgets exist as
-in-memory Tcl objects but nothing renders on screen. You can create buttons,
-invoke them, read entry values, and check state without any window appearing.
-Tests must never show visible windows.
+`root.withdraw()` makes the root window invisible, so widgets placed in it
+exist as in-memory Tcl objects but nothing renders on screen. You can create
+buttons, invoke them, read entry values, and check state without any window
+appearing. A `tk.Toplevel` is a separate window and is not hidden by this:
+withdraw each one a test creates. Tests must never show visible windows.
 
 ```python
 import tkinter as tk

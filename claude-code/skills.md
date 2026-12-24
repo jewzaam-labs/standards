@@ -35,7 +35,7 @@ All fields are optional. Only `name` and `description` are commonly used.
 name: commit
 description: Commit staged changes with concise messages and proper attribution.
 disable-model-invocation: true
-allowed-tools: Bash
+allowed-tools: Bash(git *)
 argument-hint: [submodule]
 ---
 ```

@@ -113,7 +113,7 @@ logger = logging.getLogger("my_tool.submodule")
 ```python
 # DEBUG: Detailed diagnostic information
 logger.debug(f"Processing file: {filename}")
-logger.debug(f"Header values: {headers}")
+logger.debug(f"Header names: {sorted(headers)}")
 
 # INFO: Operational milestones
 logger.info("Starting calibration process")

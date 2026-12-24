@@ -569,7 +569,9 @@ private sealed class GuardModule : WebModuleBase {
         if (h["Origin"] != null) throw HttpException.Forbidden();                     // browser cross-site
         bool readOnly = ctx.Request.HttpMethod is "GET" or "HEAD";
         if (!readOnly || NonLoopbackBind) {                                            // reads too when bound to *
-            var given = Encoding.UTF8.GetBytes((h["Authorization"] ?? "").Replace("Bearer ", ""));
+            var auth = h["Authorization"] ?? "";
+            var given = auth.StartsWith("Bearer ", StringComparison.Ordinal)
+                ? Encoding.UTF8.GetBytes(auth.Substring(7)) : Array.Empty<byte>();
             if (!CryptographicOperations.FixedTimeEquals(given, token()))
                 throw HttpException.Unauthorized();
         }

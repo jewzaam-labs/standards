@@ -16,8 +16,9 @@ new upstream release is tagged.
 Module path mismatch prevents `go install`. Clone + build:
 
 ```bash
-git clone --depth 1 --branch fix/git-worktree-support \
+git clone --branch fix/git-worktree-support \
   https://github.com/jewzaam/act /tmp/act-fork \
+  && git -C /tmp/act-fork checkout c2a7412aafac17083e7213c03eb4f7960286cc0b \
   && go build -C /tmp/act-fork -o "$(go env GOPATH)/bin/act" main.go \
   && rm -rf /tmp/act-fork
 ```
@@ -86,6 +87,9 @@ Config file load order:
 ```text
 -P ubuntu-latest=localhost/act-runner:local
 -P ubuntu-22.04=localhost/act-runner:local
+--container-daemon-socket=-
+--privileged=false
+--insecure-secrets=false
 ```
 
 ### Project-level config (`.actrc`)

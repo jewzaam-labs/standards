@@ -17,10 +17,8 @@ Standard directory layout for Python projects.
 ├── .github/
 │   └── workflows/
 │       ├── test.yml
-│       ├── lint.yml
-│       ├── typecheck.yml
-│       ├── format.yml
-│       └── coverage.yml
+│       ├── quality.yml
+│       └── test-reachability.yml
 ├── .gitignore
 ├── LICENSE
 ├── MANIFEST.in

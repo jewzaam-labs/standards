@@ -49,7 +49,7 @@ only what `node:*-alpine` already provides:
   `node:22-alpine`.
 
 Truncating floats for POSIX arithmetic uses parameter expansion (see
-[knowledgebase/observability/exposition-format-consumption.md](https://github.com/jewzaam/knowledgebase/blob/main/observability/exposition-format-consumption.md)).
+[observability/exposition-format-consumption.md](../observability/exposition-format-consumption.md)).
 
 ## When to apply
 

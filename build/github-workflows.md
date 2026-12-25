@@ -24,7 +24,6 @@ short descriptive name and invoke multiple targets as sequential steps
 |----------|----------|-------------|
 | `version-check` | [version-check.yml](templates/workflows/version-check.yml) | Validate semver format, source consistency, and version bump |
 | `test-reachability` | [test-reachability.yml](templates/workflows/test-reachability.yml) | Verify all content files are reachable from entry points |
-| `automated-review` | [automated-review.yml](templates/workflows/automated-review.yml) | Require the automated PR review at head with no critical/important findings; see [automated-review.md](automated-review.md) |
 | `fabcheck` | [fabcheck.yml](templates/workflows/fabcheck.yml) | Foreign-API binding completeness check (migrate into `quality` when adopted) |
 
 ### Mutation Testing
@@ -141,8 +140,6 @@ fails because the required status check is never reported).
   so it does not block the queue.
 - Workflows that are not required status checks, or that run on other events
   only (`push` to main, `pull_request_review`, `release`), do not need it.
-  `automated-review` stays on `pull_request_review`: it is a PR-level gate and
-  is not a queue check.
 - A job that calls a reusable workflow (`uses:`) needs the callee to run on
   the event it is called from. Check the callee's `on:` as well; the ruleset
   tool does not look inside it.

@@ -358,6 +358,18 @@ and PRs from any non-owner are untrusted input.
    read` explicitly. No secrets in any job that runs PR code. For fork PRs
    GitHub already withholds secrets and downgrades the token on this event;
    do not work around that.
+   - A `pull_request` step that writes to the PR with `GITHUB_TOKEN` (for
+     example a coverage comment via `github.rest.issues.createComment`)
+     must be skipped for fork PRs. The token is read-only there regardless
+     of the job's `permissions:` block ([GitHub
+     docs](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflows-in-forked-repositories)),
+     so the write fails with `Resource not accessible by integration`
+     (HTTP 403) and turns the whole job red even when the checks passed.
+     Guard the step:
+     `if: always() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository`.
+     Fork PRs get no comment; gating steps (for example the coverage
+     threshold check) still run. Do not switch to `pull_request_target`
+     to get the comment (item 3).
 2. **Privileged follow-up: split into two workflows.** The untrusted
    workflow (`pull_request`) does the work and uploads the result as an
    artifact. A second workflow triggered by `workflow_run` runs in the base

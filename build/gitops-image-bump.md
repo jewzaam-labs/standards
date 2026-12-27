@@ -36,12 +36,15 @@ builds to do it. A person still reviews and merges the pin PR.
    `files` lists every GitOps file that pins the image (one image can be
    pinned in several files; they move together). `gitops-repo` defaults to
    `jewzaam-labs/setup-k3s`, `reviewer` to `jewzaam`, `label` to
-   `review-dismissed`.
+   `automated-review/skipped`.
 3. **No automated code review on pin PRs.** The PR is labelled
-   `review-dismissed` when it is opened (and again when it is updated), so
-   the review orchestrator skips it: the diff is only a digest, and the code
-   behind it was reviewed in the image repo's own PR. The label must exist in
-   the GitOps repo; pass `label: ""` to opt a caller back in.
+   `automated-review/skipped` (colour `0E8A55`) when it is opened (and again
+   when it is updated): the review orchestrator does not review it, and the
+   Discord hub files it as ready. The diff is only a digest, and the code
+   behind it was reviewed in the image repo's own PR. Do not use
+   `review-dismissed` for this; that is the manual opt-out and files the PR
+   as manual. The label must exist in the GitOps repo; pass `label: ""` to
+   opt a caller back in.
 4. **Credentials:** the jewzaam-labs GitHub App `jewzaam-labs-image-bump`,
    installed on the GitOps repo only, with Contents and Pull requests read and
    write. Each image repo holds its Client ID as the Actions variable

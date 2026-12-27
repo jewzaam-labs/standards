@@ -35,8 +35,14 @@ builds to do it. A person still reviews and merges the pin PR.
 
    `files` lists every GitOps file that pins the image (one image can be
    pinned in several files; they move together). `gitops-repo` defaults to
-   `jewzaam-labs/setup-k3s`, `reviewer` to `jewzaam`.
-3. **Credentials:** the jewzaam-labs GitHub App `jewzaam-labs-image-bump`,
+   `jewzaam-labs/setup-k3s`, `reviewer` to `jewzaam`, `label` to
+   `review-dismissed`.
+3. **No automated code review on pin PRs.** The PR is labelled
+   `review-dismissed` when it is opened (and again when it is updated), so
+   the review orchestrator skips it: the diff is only a digest, and the code
+   behind it was reviewed in the image repo's own PR. The label must exist in
+   the GitOps repo; pass `label: ""` to opt a caller back in.
+4. **Credentials:** the jewzaam-labs GitHub App `jewzaam-labs-image-bump`,
    installed on the GitOps repo only, with Contents and Pull requests read and
    write. Each image repo holds its Client ID as the Actions variable
    `IMAGE_BUMP_CLIENT_ID` and its private key as the secret
@@ -44,11 +50,11 @@ builds to do it. A person still reviews and merges the pin PR.
    secrets and variables are not readable by private repositories on GitHub
    Free. Do not use `GITHUB_TOKEN` (it cannot write to another repo, and PRs
    it opens start no workflows) or a personal token.
-4. **One PR per image.** The shared workflow rebuilds branch
+5. **One PR per image.** The shared workflow rebuilds branch
    `bot/bump-<name>` from the GitOps repo's main and force-pushes it, so a
    newer build updates the open PR instead of opening another. The branch
    lives in the GitOps repo itself (an App has no fork).
-5. **PR body contract.** The body ends with one line per source commit the
+6. **PR body contract.** The body ends with one line per source commit the
    PR carries, newest last:
 
    ```text
@@ -58,7 +64,7 @@ builds to do it. A person still reviews and merges the pin PR.
    The Discord hub reads these lines to give the pin PR to the thread that
    owned the source PR, with a merge notice, so that thread checks the
    rollout. Keep the format exact.
-6. **The pin script fails** when a listed file has no pin of the image. A
+7. **The pin script fails** when a listed file has no pin of the image. A
    moved or renamed manifest then fails the bump job instead of opening an
    empty PR. Fix the caller's `files` list.
 

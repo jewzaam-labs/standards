@@ -41,6 +41,11 @@ on:
         required: false
         type: string
         default: jewzaam
+      label:
+        description: Label set on the PR; the default keeps the automated PR review away from a digest-only change. Empty sets none. Must exist in the GitOps repo.
+        required: false
+        type: string
+        default: review-dismissed
     secrets:
       private-key:
         description: Private key of that GitHub App (pass secrets.IMAGE_BUMP_PRIVATE_KEY)
@@ -98,6 +103,7 @@ jobs:
           VERSION: ${{ inputs.version }}
           REPO: ${{ inputs.gitops-repo }}
           REVIEWER: ${{ inputs.reviewer }}
+          LABEL: ${{ inputs.label }}
           SLUG: ${{ steps.app.outputs.app-slug }}
           SOURCE: ${{ github.repository }}@${{ github.sha }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
@@ -130,9 +136,9 @@ jobs:
             echo "Source: ${SOURCE}"
           } > "$RUNNER_TEMP/body.md"
           if [ -n "$pr" ]; then
-            gh pr edit "$pr" --title "$title" --body-file "$RUNNER_TEMP/body.md"
+            gh pr edit "$pr" --title "$title" --body-file "$RUNNER_TEMP/body.md" ${LABEL:+--add-label "$LABEL"}
             echo "Updated https://github.com/${REPO}/pull/${pr}" >> "$GITHUB_STEP_SUMMARY"
           else
-            url=$(gh pr create --base main --head "$branch" --title "$title" --body-file "$RUNNER_TEMP/body.md" --reviewer "$REVIEWER")
+            url=$(gh pr create --base main --head "$branch" --title "$title" --body-file "$RUNNER_TEMP/body.md" --reviewer "$REVIEWER" ${LABEL:+--label "$LABEL"})
             echo "Opened ${url}" >> "$GITHUB_STEP_SUMMARY"
           fi

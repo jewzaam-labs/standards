@@ -112,6 +112,8 @@ Knowledgebase counterpart in [jewzaam/knowledgebase](https://github.com/jewzaam/
 | [Fabcheck](build/fabcheck.md) | Fabcheck opt-in steps, Make include, CI workflow |
 | [Automated Review and Conversation Resolution](build/automated-review.md) | Review labels/statuses; require conversation resolution before merging |
 | [GHCR Publishing](build/ghcr-publish.md) | Classic PAT for manual, `GITHUB_TOKEN` for Actions, OCI source label, push recipes |
+| [GitOps Image Bumps](build/gitops-image-bump.md) | CI opens the GitOps pin PR after an image push: shared reusable workflow, App credentials, one PR per image, `Source:` lines |
+| [pin-digest.sh](build/templates/pin-digest.sh) | Rewrites one image's digest pins and version comment in GitOps manifests |
 | [JSON Schema Validation](build/json-schema-validation.md) | `npx ajv` invocation, required flags, Make target shape |
 | [Local Workflow Testing](build/local-workflow-testing.md) | act install (worktree fork), pinned runner digest, required flags, usage |
 

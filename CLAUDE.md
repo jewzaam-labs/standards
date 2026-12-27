@@ -130,6 +130,8 @@ Knowledgebase counterpart in [jewzaam/knowledgebase](https://github.com/jewzaam/
 - [build/fabcheck.md](build/fabcheck.md) — fabcheck opt-in steps, Make include, CI workflow
 - [build/automated-review.md](build/automated-review.md) — automated review signals (labels, statuses) and the conversation-resolution merge rule; no CI check
 - [build/ghcr-publish.md](build/ghcr-publish.md) — GHCR publishing rules: classic PAT for manual, `GITHUB_TOKEN` for Actions, OCI source label, push recipes
+- [build/gitops-image-bump.md](build/gitops-image-bump.md) — CI opens the GitOps pin PR after an image push: reusable workflow `.github/workflows/gitops-image-bump.yml`, App credentials, one PR per image, `Source:` body lines
+- [build/templates/pin-digest.sh](build/templates/pin-digest.sh) — rewrites one image's digest pins (drops tags) and its version comment
 - [build/json-schema-validation.md](build/json-schema-validation.md) — `npx ajv` invocation, required flags, Make target shape
 - [build/local-workflow-testing.md](build/local-workflow-testing.md) — act install (worktree fork), pinned runner digest, required flags, usage
 - [build/templates/fabcheck.mk](build/templates/fabcheck.mk) — fabcheck include (optional `make fabcheck`, `make fabcheck-report`)

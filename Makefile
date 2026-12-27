@@ -1,8 +1,8 @@
 PYTHON ?= python3
 
-.PHONY: check clean help install-dev test-fabcheck test-links test-markdown-lint test-reachability
+.PHONY: check clean help install-dev test-fabcheck test-pin-digest test-links test-markdown-lint test-reachability
 
-check: test-markdown-lint test-links test-reachability test-fabcheck  ## Run full quality gate (default)
+check: test-markdown-lint test-links test-reachability test-fabcheck test-pin-digest  ## Run full quality gate (default)
 
 .DEFAULT_GOAL := check
 
@@ -30,3 +30,6 @@ test-reachability:  ## Verify all files are reachable from README.md and CLAUDE.
 
 test-fabcheck:  ## Run fabcheck fixture tests
 	@bash tests/fabcheck/run-tests.sh
+
+test-pin-digest:  ## Run pin-digest.sh tests
+	@bash tests/pin-digest/run-tests.sh

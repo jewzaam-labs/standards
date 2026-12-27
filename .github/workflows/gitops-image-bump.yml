@@ -42,10 +42,10 @@ on:
         type: string
         default: jewzaam
       label:
-        description: Label set on the PR; the default keeps the automated PR review away from a digest-only change. Empty sets none. Must exist in the GitOps repo.
+        description: Label set on the PR. The default makes the review orchestrator skip it and the Discord hub file it as ready (a digest-only change). Empty sets none. Must exist in the GitOps repo.
         required: false
         type: string
-        default: review-dismissed
+        default: automated-review/skipped
     secrets:
       private-key:
         description: Private key of that GitHub App (pass secrets.IMAGE_BUMP_PRIVATE_KEY)

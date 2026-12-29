@@ -41,6 +41,8 @@ status check on GitHub PRs. Requires `fetch-depth: 0` for full git history (need
 by `git merge-base`). See [Makefile Standards — version-check](makefile.md#version-check)
 for setup.
 
+Repos can call a shared body instead of copying a template: see [Reusable workflows](#reusable-workflows).
+
 ## Setup
 
 Copy the required workflow files from [templates/workflows/](templates/workflows/) to your project's `.github/workflows/` directory:
@@ -508,6 +510,96 @@ review rejects. It is an untested pilot, not a standard. Open traps: a
 events created with `GITHUB_TOKEN` start no workflow; a required check that
 never ran blocks the merge; fork PR heads cannot be reached by
 `workflow_dispatch`. Do not adopt it in a repo without checking each one. Draft skipping (rule 6) and label gating compose: a job runs only on a ready PR with the label.
+
+## Reusable workflows
+
+[`make-target.yml`](../.github/workflows/make-target.yml) holds the job body that
+`test`, `quality`, `test-links`, `test-markdown-lint` and `test-reachability` share:
+checkout, `setup-python`, optional `make install-dev PY_SYS=python`, then `make <targets>`.
+A repo keeps a thin caller; the steps live here. See GitHub's
+[reuse workflows](https://docs.github.com/en/actions/how-tos/reuse-automations/reuse-workflows)
+guide for the mechanics.
+
+The reusable workflow has no trigger other than `workflow_call`. The caller keeps the
+trigger, `types`, `paths`, `concurrency`, `permissions` and the draft guard.
+
+Inputs: `targets` (required, space-separated, one `make` call), `install-dev` (default
+`false`; also enables the pip cache), `python-version` (default `3.14`), `runner`
+(default `ubuntu-latest`). Permissions: `contents: read`.
+
+### Caller example
+
+```yaml
+name: quality
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    branches: [main]
+  merge_group:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    uses: jewzaam-labs/standards/.github/workflows/make-target.yml@<full-commit-sha> # <date or note>
+    with:
+      targets: test-format test-lint test-typecheck
+      install-dev: true
+```
+
+Pin `@<sha>` to a full commit SHA of this repo. Bump by changing the ref. Do not use `@main`: a change here
+would reach every repo at once.
+
+### Which reusable workflow replaces which template
+
+| Template / workflow | Caller job `with:` |
+|---------------------|--------------------|
+| [test.yml](templates/workflows/test.yml) | `targets: test-coverage`, `install-dev: true` |
+| [quality.yml](templates/workflows/quality.yml) | `targets: test-format test-lint test-typecheck`, `install-dev: true` |
+| [test-reachability.yml](templates/workflows/test-reachability.yml) | `targets: test-reachability` |
+| `test-links`, `test-markdown-lint` | `targets: test-links` / `targets: test-markdown-lint` (add `install-dev: true` when the target needs installed tools) |
+
+Sampled repos whose job bodies match (modulo Python version and target): `ap-common`,
+`weather-service` (`quality`, `test`), `my-claude-stuff` (`test`), `knowledgebase`
+(`test-reachability`). Repos with other bodies keep their own workflows: .NET, Android,
+image build and publish, `version-check` (needs `fetch-depth: 0`, has an `auto-tag` job),
+`fabcheck`, `ap-base` (no Python setup, two make calls), and `quality` workflows that run
+other targets in a different order (for example `claude-skill-commit`). A repo can migrate only some workflows. So do repos whose
+required checks come from the ruleset tooling and no caller-shaped job.
+
+### Required check names
+
+`main-branch-protection` (`apply_ruleset.py`, `job_checks`) derives the required
+checks from each `pull_request` workflow's jobs, using the job's `name` or its id.
+For a job with `uses:` it warns `reusable workflow call: skipped, use --checks` and
+derives nothing.
+
+Migrating a repo therefore changes its required checks:
+
+- The old check (`quality`) is gone: the caller job now reports `<caller job> / make`
+  (the called job's id is `make`). A check named `quality` that is still required
+  never reports, so PRs cannot merge.
+- The tool derives no name for the caller job. Re-applying without `--checks`
+  drops it from the ruleset and leaves the repo with fewer required checks, or none.
+
+Do this when migrating a repo:
+
+1. Merge the caller. Wait for the first run and read the exact check names on the PR.
+2. Re-apply the ruleset with them:
+   `main-branch-protection --repo OWNER/NAME --checks "quality / make,test / make"`
+   (include any checks from the repo's remaining non-`uses:` workflows).
+3. Keep the caller job id equal to the old check name so the name stays predictable.
+
+The `<caller> / <called>` form is how GitHub names a called job; this repo has not
+confirmed it against GitHub documentation, so verify it on the first run. Making the
+tool derive names through `uses:` is a separate change in `main-branch-protection`.
 
 ## Migration from individual workflows
 

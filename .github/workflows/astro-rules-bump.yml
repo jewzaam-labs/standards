@@ -1,0 +1,134 @@
+# Reusable workflow: open or update the ONE GitOps PR that moves the pinned astro rule SHAs.
+# Standard and caller example: build/astro-rules-bump.md. Call it from a rule source repo's push-to-main workflow, pinned by commit SHA.
+name: astro-rules-bump
+
+on:
+  workflow_call:
+    inputs:
+      client-id:
+        description: Client ID of the GitHub App that may push to the GitOps repo (pass vars.IMAGE_BUMP_CLIENT_ID)
+        required: true
+        type: string
+      gitops-repo:
+        description: owner/name of the GitOps repo
+        required: false
+        type: string
+        default: jewzaam-labs/setup-k3s
+      reviewer:
+        description: GitHub login asked to review the PR
+        required: false
+        type: string
+        default: jewzaam
+      label:
+        description: Label set on the PR. Empty (default) sets none, so the PR is reviewed like any rule change. Must exist in the GitOps repo.
+        required: false
+        type: string
+        default: ""
+    secrets:
+      private-key:
+        description: Private key of that GitHub App (pass secrets.IMAGE_BUMP_PRIVATE_KEY)
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    # One PR for all source repos: serialize, never cancel a run that is mid-push.
+    concurrency:
+      group: astro-rules-bump-${{ inputs.gitops-repo }}
+      cancel-in-progress: false
+    steps:
+      - name: Split the GitOps repo name
+        id: repo
+        env:
+          REPO: ${{ inputs.gitops-repo }}
+        run: |
+          [[ $REPO =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || { echo "bad gitops-repo: $REPO" >&2; exit 1; }
+          echo "owner=${REPO%%/*}" >> "$GITHUB_OUTPUT"
+          echo "name=${REPO#*/}" >> "$GITHUB_OUTPUT"
+      - name: App token for the GitOps repo
+        id: app
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ inputs.client-id }}
+          private-key: ${{ secrets.private-key }}
+          owner: ${{ steps.repo.outputs.owner }}
+          repositories: ${{ steps.repo.outputs.name }}
+      - name: Check out the GitOps repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: ${{ inputs.gitops-repo }}
+          ref: main
+          path: gitops
+          token: ${{ steps.app.outputs.token }}
+      - name: Bump, push, open or update the PR
+        working-directory: gitops
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          REPO: ${{ inputs.gitops-repo }}
+          REVIEWER: ${{ inputs.reviewer }}
+          LABEL: ${{ inputs.label }}
+          SLUG: ${{ steps.app.outputs.app-slug }}
+          SOURCE: ${{ github.repository }}@${{ github.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          branch="bot/astro-rules-bump"
+          src=scripts/astro-rules.sources
+          pins() { grep -vE '^\s*(#|$)' "$1" | awk '{print $3, $5}' | sort -u; }
+          pins "$src" > "$RUNNER_TEMP/old.pins"
+          # Moves EVERY source repo to its current main (the branch is rebuilt from main each run, so a
+          # per-repo bump would drop the other repos' moves from the open PR) and rebuilds the rules.
+          bash scripts/build-astro-rules.sh bump
+          if git diff --quiet; then echo "${REPO} already pins the current upstream mains" >> "$GITHUB_STEP_SUMMARY"; exit 0; fi
+          pins "$src" > "$RUNNER_TEMP/new.pins"
+          # Body: one section per moved source repo, then the Source: lines the Discord hub reads.
+          : > "$RUNNER_TEMP/changes.md"; : > "$RUNNER_TEMP/sources.txt"
+          while read -r repo new; do
+            old=$(awk -v r="$repo" '$1==r{print $2}' "$RUNNER_TEMP/old.pins")
+            [ "$old" = "$new" ] && continue
+            {
+              echo "### ${repo}"
+              echo
+              echo "\`${old:0:7}...${new:0:7}\` ([compare](https://github.com/${repo}/compare/${old}...${new}))"
+              echo
+            } >> "$RUNNER_TEMP/changes.md"
+            # Commit titles are untrusted text: data only, never evaluated; '@' removed so nobody is pinged.
+            if gh api "repos/${repo}/compare/${old}...${new}" --jq '.commits[] | "\(.sha) \(.commit.message | split("\n")[0])"' > "$RUNNER_TEMP/commits.txt"; then
+              head -n 30 "$RUNNER_TEMP/commits.txt" | while read -r sha title; do
+                echo "- \`${sha:0:7}\` ${title//@/}" >> "$RUNNER_TEMP/changes.md"
+                echo "Source: ${repo}@${sha}" >> "$RUNNER_TEMP/sources.txt"
+              done
+            else
+              echo "- (commit list unavailable)" >> "$RUNNER_TEMP/changes.md"
+              echo "Source: ${repo}@${new}" >> "$RUNNER_TEMP/sources.txt"
+            fi
+            echo >> "$RUNNER_TEMP/changes.md"
+          done < "$RUNNER_TEMP/new.pins"
+          uid=$(gh api "/users/${SLUG}%5Bbot%5D" --jq .id)
+          git config user.name "${SLUG}[bot]"
+          git config user.email "${uid}+${SLUG}[bot]@users.noreply.github.com"
+          title="fix(astro-rules): bump pinned upstream rules"
+          git checkout -B "$branch"
+          git add "$src" gitops/apps/kube-prometheus-stack
+          git commit -q -m "$title" -m "Moves the pins in ${src} to the current upstream mains and regenerates the PrometheusRules (make bump-astro-rules). Triggered by ${SOURCE} (${RUN_URL})."
+          git push -q --force origin "HEAD:${branch}"
+          pr=$(gh pr list --head "$branch" --state open --json number --jq '.[0].number // empty')
+          {
+            echo "Moves the pins in \`${src}\` and regenerates the astro PrometheusRules, as \`make bump-astro-rules\` does."
+            echo
+            echo "Opened by the astro-rules-bump workflow of ${GITHUB_REPOSITORY} (${RUN_URL}). A newer upstream push updates this PR in place. \`check-astro-rules\` rebuilds the files at the pinned SHAs and must pass before merge."
+            echo
+            cat "$RUNNER_TEMP/changes.md"
+            cat "$RUNNER_TEMP/sources.txt"
+            echo "Source: ${SOURCE}"
+          } > "$RUNNER_TEMP/body.md"
+          if [ -n "$pr" ]; then
+            gh pr edit "$pr" --title "$title" --body-file "$RUNNER_TEMP/body.md" ${LABEL:+--add-label "$LABEL"}
+            echo "Updated https://github.com/${REPO}/pull/${pr}" >> "$GITHUB_STEP_SUMMARY"
+          else
+            url=$(gh pr create --base main --head "$branch" --title "$title" --body-file "$RUNNER_TEMP/body.md" --reviewer "$REVIEWER" ${LABEL:+--label "$LABEL"})
+            echo "Opened ${url}" >> "$GITHUB_STEP_SUMMARY"
+          fi

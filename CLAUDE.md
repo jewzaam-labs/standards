@@ -129,7 +129,7 @@ Knowledgebase counterpart in [jewzaam/knowledgebase](https://github.com/jewzaam/
 - [build/github-workflows.md](build/github-workflows.md) — workflow conventions, Python versions, triggers, reusable `make-target.yml` caller pattern and required-check-name impact
 - [build/fabcheck.md](build/fabcheck.md) — fabcheck opt-in steps, Make include, CI workflow
 - [build/automated-review.md](build/automated-review.md) — automated review signals (labels, statuses) and the conversation-resolution merge rule; no CI check
-- [build/ghcr-publish.md](build/ghcr-publish.md) — GHCR publishing rules: classic PAT for manual, `GITHUB_TOKEN` for Actions, OCI source label, push recipes
+- [build/ghcr-publish.md](build/ghcr-publish.md) — GHCR publishing rules: classic PAT for manual, `GITHUB_TOKEN` for Actions, OCI source label, push recipes, publish only when image inputs change (`paths` filter)
 - [build/astro-rules-bump.md](build/astro-rules-bump.md) — CI opens the setup-k3s PR that moves the pinned astro rule SHAs after a push to a rule source repo: reusable workflow `.github/workflows/astro-rules-bump.yml`, App credentials, one PR
 - [build/gitops-image-bump.md](build/gitops-image-bump.md) — CI opens the GitOps pin PR after an image push: reusable workflow `.github/workflows/gitops-image-bump.yml`, App credentials, one PR per image, `Source:` body lines
 - [build/templates/pin-digest.sh](build/templates/pin-digest.sh) — rewrites one image's digest pins (drops tags) and its version comment

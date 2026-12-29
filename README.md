@@ -128,7 +128,7 @@ Knowledgebase counterparts (mechanics, vendor behavior) live in [jewzaam/knowled
 | [quality.yml](build/templates/workflows/quality.yml) | Format check + lint + type check (Python 3.14) |
 | [test-reachability.yml](build/templates/workflows/test-reachability.yml) | Verify document reachability from entry points |
 | [version-check.yml](build/templates/workflows/version-check.yml) | Validate semver (optional, copy when opting in) |
-| [fabcheck.yml](build/templates/workflows/fabcheck.yml) | Run fabcheck on push/PR, annotate missing findings, upload verdict |
+| [fabcheck.yml](build/templates/workflows/fabcheck.yml) | Run fabcheck on PR and merge queue, annotate missing findings, upload verdict |
 
 ### Build Templates
 

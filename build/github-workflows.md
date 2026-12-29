@@ -89,8 +89,8 @@ on every run regardless of cache state.
 
 ### Concurrency groups
 
-All workflows use concurrency groups to cancel in-progress runs when a new commit
-lands on the same branch:
+Every workflow uses a concurrency group per workflow and ref, and cancels
+in-progress runs when a new commit lands on the same PR branch:
 
 ```yaml
 concurrency:
@@ -98,7 +98,11 @@ concurrency:
   cancel-in-progress: true
 ```
 
-This prevents queueing stale runs during rapid-fire pushes to a PR branch.
+This prevents running stale checks during rapid-fire pushes to a PR branch.
+Never cancel a run that publishes, tags or releases: a cancelled run leaves a
+half-published result. A workflow that has such a job on `push` sets
+`cancel-in-progress: ${{ github.event_name != 'push' }}` (see
+[version-check.yml](templates/workflows/version-check.yml)).
 
 ### Actions versions
 
@@ -109,16 +113,17 @@ Use current major versions:
 
 ### Triggers
 
-All workflows run on push to main, all PRs to main, and the merge queue:
+Check workflows run on PRs to main and the merge queue:
 
 ```yaml
 on:
-  push:
-    branches: [main]
   pull_request:
     branches: [main]
   merge_group:
 ```
+
+Add `push: branches: [main]` only to a workflow with a job that publishes,
+tags or deploys, and gate that job with `if: github.event_name == 'push'`.
 
 #### Merge queue: `merge_group` trigger
 
@@ -447,6 +452,45 @@ the rules above strictly:
   usage limits. Standard runner minutes are billed separately by GitHub:
   free on public repos, drawn from the plan's included compute amount on
   private repos.
+
+## Cutting wasted CI time
+
+These rules apply to every repo, public or private. Free minutes are still
+wasted time. They remove runs that add no signal.
+
+1. **Run each check once per change.** A check runs on `pull_request` and
+   `merge_group`, not also on `push` to the default branch. The merged code
+   was already checked on the PR and in the queue, so the `push` run repeats
+   it. `push` to the default branch is for jobs that publish, tag or deploy.
+2. **Skip irrelevant changes with `paths` or `paths-ignore`**, for example
+   docs-only edits. Never do this on a workflow that is a required status
+   check, unless a no-op job with the same check name reports on the skipped
+   paths. A required check skipped by a path filter stays Pending and blocks
+   the merge ([GitHub docs](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks)).
+   A job skipped by `if:` reports Success, so prefer a job-level `if:` for
+   required checks.
+3. **Cancel superseded PR runs** with the concurrency group in
+   [Concurrency groups](#concurrency-groups). Never cancel publish or release
+   runs.
+4. **Use the cheapest runner that proves the claim.** Use `ubuntu-latest`
+   unless the code targets another OS. Run Windows or macOS jobs only for code
+   that exists for that OS, and not for the whole suite when one test file
+   covers it. Standard per-minute rates: Linux 2-core $0.006, Windows 2-core
+   $0.010, macOS $0.062
+   ([GitHub docs](https://docs.github.com/en/billing/reference/actions-runner-pricing)).
+5. **Order cheap before expensive.** Run fast checks (format, lint, unit
+   tests) first and gate image builds and matrices on them with `needs:`, or
+   run them only on the relevant paths.
+
+### Pilot: gate CI on the review label (not a default)
+
+Running CI only after the automated review sets `automated-review/ready`
+(see [automated-review.md](automated-review.md)) would skip CI on heads the
+review rejects. It is an untested pilot, not a standard. Open traps: a
+`labeled` trigger has no per-label filter, so every label add starts a run;
+events created with `GITHUB_TOKEN` start no workflow; a required check that
+never ran blocks the merge; fork PR heads cannot be reached by
+`workflow_dispatch`. Do not adopt it in a repo without checking each one.
 
 ## Migration from individual workflows
 

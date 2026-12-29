@@ -481,6 +481,23 @@ wasted time. They remove runs that add no signal.
 5. **Order cheap before expensive.** Run fast checks (format, lint, unit
    tests) first and gate image builds and matrices on them with `needs:`, or
    run them only on the relevant paths.
+6. **Skip CI on draft PRs.** Authors keep a PR in draft while iterating, with
+   local `make check` as the gate, and one run starts at `ready_for_review`.
+   This saves a run per push. Set `types: [opened, synchronize, reopened,
+   ready_for_review]` on the `pull_request` trigger and add
+   `if: github.event_name != 'pull_request' || !github.event.pull_request.draft`
+   to every job that runs on `pull_request` (combine with `&&` where a job
+   already has an `if`). The `event_name` guard leaves `merge_group`, `push`
+   and `workflow_dispatch` runs unaffected; keep `merge_group` unfiltered. A
+   job skipped by `if:` reports Success, so a required check does not hang
+   ([GitHub docs](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks)).
+   `ready_for_review` and `converted_to_draft` are `pull_request` activity
+   types
+   ([GitHub docs](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows)).
+   Trade-off: drafts get no CI signal. A ready PR converted to draft stops
+   running on push but a run in progress is not cancelled, unless the
+   concurrency group cancels it. The templates in `build/templates/workflows/`
+   apply this rule.
 
 ### Pilot: gate CI on the review label (not a default)
 
@@ -490,7 +507,7 @@ review rejects. It is an untested pilot, not a standard. Open traps: a
 `labeled` trigger has no per-label filter, so every label add starts a run;
 events created with `GITHUB_TOKEN` start no workflow; a required check that
 never ran blocks the merge; fork PR heads cannot be reached by
-`workflow_dispatch`. Do not adopt it in a repo without checking each one.
+`workflow_dispatch`. Do not adopt it in a repo without checking each one. Draft skipping (rule 6) and label gating compose: a job runs only on a ready PR with the label.
 
 ## Migration from individual workflows
 

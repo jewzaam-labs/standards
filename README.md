@@ -108,7 +108,7 @@ Knowledgebase counterpart in [jewzaam/knowledgebase](https://github.com/jewzaam/
 | Standard | Description |
 |----------|-------------|
 | [Makefile](build/makefile.md) | Build targets and conventions |
-| [GitHub Workflows](build/github-workflows.md) | CI/CD pipeline configuration |
+| [GitHub Workflows](build/github-workflows.md) | CI/CD pipeline configuration, reusable `make-target.yml` caller pattern |
 | [Fabcheck](build/fabcheck.md) | Fabcheck opt-in steps, Make include, CI workflow |
 | [Automated Review and Conversation Resolution](build/automated-review.md) | Review labels/statuses; require conversation resolution before merging |
 | [GHCR Publishing](build/ghcr-publish.md) | Classic PAT for manual, `GITHUB_TOKEN` for Actions, OCI source label, push recipes |

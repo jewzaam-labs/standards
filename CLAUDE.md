@@ -126,7 +126,7 @@ Knowledgebase counterpart in [jewzaam/knowledgebase](https://github.com/jewzaam/
 
 - [build/README.md](build/README.md)
 - [build/makefile.md](build/makefile.md) — Makefile conventions, required targets, `PACKAGE_NAME`, `VENV_DIR`
-- [build/github-workflows.md](build/github-workflows.md) — workflow conventions, Python versions, triggers
+- [build/github-workflows.md](build/github-workflows.md) — workflow conventions, Python versions, triggers, reusable `make-target.yml` caller pattern and required-check-name impact
 - [build/fabcheck.md](build/fabcheck.md) — fabcheck opt-in steps, Make include, CI workflow
 - [build/automated-review.md](build/automated-review.md) — automated review signals (labels, statuses) and the conversation-resolution merge rule; no CI check
 - [build/ghcr-publish.md](build/ghcr-publish.md) — GHCR publishing rules: classic PAT for manual, `GITHUB_TOKEN` for Actions, OCI source label, push recipes

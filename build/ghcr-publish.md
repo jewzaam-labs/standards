@@ -36,6 +36,31 @@ both from a developer workstation and from GitHub Actions.
    via Package Settings → Change visibility → Public. Skip for
    private/internal images.
 
+6. **Publish only when the image content can change.** A push to the default
+   branch builds, pushes and bumps (see
+   [gitops-image-bump.md](gitops-image-bump.md)) only when a file that goes
+   into the image changed. Each image repo asserts those files in the `paths`
+   filter of the `push` trigger of its image workflow: every file or directory
+   the Dockerfile `COPY`/`ADD`s, the Dockerfile itself, and any file the build
+   reads (a lock file, a version file). Do not list docs, tests, other
+   workflows or the image workflow file itself: a workflow edit builds nothing
+   new, and a new digest opens a pin PR for an unchanged image.
+   - The `pull_request` trigger uses the same list plus the image workflow
+     file, so a broken Dockerfile or workflow fails on the PR and not on main.
+   - When a `COPY` source is added or removed, change the `paths` list in the
+     same PR.
+   - Keep `build` (no push) and `publish` as separate jobs; only `publish` and
+     the bump run on `push`.
+
+   ```yaml
+   on:
+     push:
+       branches: [main]
+       paths: [Dockerfile, pyproject.toml, src/**]          # the image inputs
+     pull_request:
+       paths: [Dockerfile, pyproject.toml, src/**, .github/workflows/image.yml]
+   ```
+
 ## Manual push recipe
 
 `podman` and `docker` are interchangeable in the recipe below.

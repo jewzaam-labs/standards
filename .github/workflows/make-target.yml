@@ -20,6 +20,11 @@ on:
         required: false
         type: string
         default: "3.14"
+      cache-dependency-path:
+        description: File(s) whose hash keys the pip cache (setup-python default is requirements.txt / pyproject.toml; set it for a repo that has only requirements-dev.txt). Only used when install-dev is true
+        required: false
+        type: string
+        default: ""
       runner:
         description: runs-on label
         required: false
@@ -40,6 +45,7 @@ jobs:
         with:
           python-version: ${{ inputs.python-version }}
           cache: ${{ inputs.install-dev && 'pip' || '' }}
+          cache-dependency-path: ${{ inputs.cache-dependency-path }}
       - name: Install dependencies
         if: inputs.install-dev
         run: make install-dev PY_SYS=python

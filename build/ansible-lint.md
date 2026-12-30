@@ -54,36 +54,35 @@ never skipped there. Adjust the playbook glob and inventory to the repo.
 
 ## CI: run only when Ansible content changes
 
-Add a `paths` filter to the `pull_request` trigger so the workflow runs only for
-changes the lint reads:
+The workflow always triggers (`pull_request`, `merge_group`, `workflow_dispatch`).
+A changed-paths gate inside the job decides whether to do the work. When no
+changed file matches, the job prints a skipped notice and succeeds, so a required
+check still reports. This is the pattern; see
+[GitHub Workflows - path filters and required checks](github-workflows.md#path-filters-and-required-checks).
 
-```yaml
-on:
-  pull_request:
-    branches: [main]
-    paths:
-      - 'ansible/**'
-      - .ansible-lint
-      - requirements-dev.txt
-      - make/lint.mk
-      - .github/workflows/lint.yml
-  merge_group:
-```
+The gate lives in [make-target.yml](../.github/workflows/make-target.yml) as the
+`paths` input (newline or space separated globs, `**` acts as `*`; empty means
+always run). It uses `git diff --name-only` on a full-history checkout:
 
-- List everything `make lint-ansible` reads: the Ansible tree, `.ansible-lint`,
-  the requirements file, the make file that defines the target, the workflow
-  itself. If the same workflow runs other linters (for example ruff), add their
-  inputs too, or split Ansible into its own workflow.
-- `merge_group` documents only `branches` / `branches-ignore` filters: no
-  `paths`. Keep bare `merge_group:` so the queue always runs the full lint
-  (see [GitHub Workflows - merge queue](github-workflows.md#merge-queue-merge_group-trigger)).
-- **Required-check caveat.** A workflow skipped by path filtering leaves its
-  checks in "Pending", and a pull request that requires them cannot merge
-  ([GitHub docs](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/skip-workflow-runs)).
-  Do not make the path-filtered check required in the ruleset. If it is
-  already required (check the ruleset's `required_status_checks`), either drop
-  the filter or move the check to a job that always runs. Check this before
-  adding the filter.
+| Event | Range |
+|-------|-------|
+| `pull_request` | `<base sha>...HEAD` |
+| `merge_group` | `<merge_group.base_sha>...<merge_group.head_sha>` |
+| `workflow_dispatch`, others | no diff: always run |
+
+A failed diff also runs the job: the gate never skips on an error.
+
+Paths to list: everything `make lint-ansible` reads: the Ansible tree,
+`.ansible-lint`, the requirements file, the make file that defines the target,
+the workflow itself. If the workflow also runs other linters (for example ruff),
+add their inputs too.
+
+A workflow-level `on.pull_request.paths` filter is allowed only when the check is
+**not** a required status check. A workflow skipped by path filtering leaves its
+checks in "Pending", and a pull request that requires them cannot merge
+([GitHub docs](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/skip-workflow-runs)).
+`merge_group` documents only `branches` / `branches-ignore` filters, so it cannot
+carry `paths` anyway; keep bare `merge_group:`.
 
 ## Caller
 
@@ -99,13 +98,8 @@ name: lint
 on:
   pull_request:
     branches: [main]
-    paths:
-      - 'ansible/**'
-      - .ansible-lint
-      - requirements-dev.txt
-      - make/lint.mk
-      - .github/workflows/lint.yml
   merge_group:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -122,6 +116,12 @@ jobs:
       install-dev: true
       python-version: "3.11"
       cache-dependency-path: requirements-dev.txt
+      paths: |
+        ansible/**
+        .ansible-lint
+        requirements-dev.txt
+        make/lint.mk
+        .github/workflows/lint.yml
 ```
 
 Pin `@<sha>` as described in [Reusable workflows](github-workflows.md#reusable-workflows).

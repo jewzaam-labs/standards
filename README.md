@@ -109,7 +109,7 @@ Knowledgebase counterpart in [jewzaam/knowledgebase](https://github.com/jewzaam/
 |----------|-------------|
 | [Makefile](build/makefile.md) | Build targets and conventions |
 | [GitHub Workflows](build/github-workflows.md) | CI/CD pipeline configuration, reusable `make-target.yml` caller pattern |
-| [Ansible Lint](build/ansible-lint.md) | ansible-lint + syntax-check per playbook, `paths`-filtered CI via `make-target.yml` |
+| [Ansible Lint](build/ansible-lint.md) | ansible-lint + syntax-check per playbook, changed-paths-gated CI via `make-target.yml` |
 | [Fabcheck](build/fabcheck.md) | Fabcheck opt-in steps, Make include, CI workflow |
 | [Automated Review and Conversation Resolution](build/automated-review.md) | Review labels/statuses; require conversation resolution before merging |
 | [GHCR Publishing](build/ghcr-publish.md) | Classic PAT for manual, `GITHUB_TOKEN` for Actions, OCI source label, push recipes |

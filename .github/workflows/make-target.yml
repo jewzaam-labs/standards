@@ -25,6 +25,11 @@ on:
         required: false
         type: string
         default: ""
+      paths:
+        description: Changed-paths gate. Newline or space separated globs (** acts as *). When set, the job runs the steps below only if the pull_request or merge_group diff touches a match, else it prints a skipped notice and succeeds. Empty means always run. workflow_dispatch and any other event always run. Use it instead of a workflow-level `paths` filter when the check is required
+        required: false
+        type: string
+        default: ""
       runner:
         description: runs-on label
         required: false
@@ -39,17 +44,50 @@ jobs:
     runs-on: ${{ inputs.runner }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: ${{ inputs.paths != '' && 0 || 1 }}
+      - name: Select
+        id: select
+        env:
+          EVENT: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          MQ_BASE: ${{ github.event.merge_group.base_sha }}
+          MQ_HEAD: ${{ github.event.merge_group.head_sha }}
+          PATHS: ${{ inputs.paths }}
+        run: |
+          set -f
+          run=true
+          case "$EVENT" in
+            pull_request) range="$PR_BASE...HEAD" ;;
+            merge_group) range="$MQ_BASE...$MQ_HEAD" ;;
+            *) range="" ;;
+          esac
+          # A failed diff leaves run=true: never skip on an error.
+          if [ -n "$PATHS" ] && [ -n "$range" ] && files=$(git diff --name-only "$range"); then
+            run=false
+            while IFS= read -r f; do
+              [ -n "$f" ] || continue
+              for pat in $PATHS; do
+                # shellcheck disable=SC2053 # glob match is intended; ** acts as *
+                if [[ "$f" == ${pat//\*\*/*} ]]; then run=true; fi
+              done
+            done <<< "$files"
+          fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          [ "$run" = true ] || echo "no matching changes: skipped"
       # The pip cache is only valid when pip runs: its post-job save fails when ~/.cache/pip was never created.
       - name: Set up Python
+        if: steps.select.outputs.run == 'true'
         uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: ${{ inputs.python-version }}
           cache: ${{ inputs.install-dev && 'pip' || '' }}
           cache-dependency-path: ${{ inputs.cache-dependency-path }}
       - name: Install dependencies
-        if: inputs.install-dev
+        if: steps.select.outputs.run == 'true' && inputs.install-dev
         run: make install-dev PY_SYS=python
       - name: Run make targets
+        if: steps.select.outputs.run == 'true'
         env:
           TARGETS: ${{ inputs.targets }}
         # shellcheck disable=SC2086 # TARGETS is a space-separated list by contract

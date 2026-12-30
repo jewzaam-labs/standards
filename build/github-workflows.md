@@ -163,6 +163,21 @@ Private repos on plans without merge queue (merge queue needs a public repo or
 Enterprise Cloud) keep the up-to-date requirement. Add the trigger anyway: it
 is harmless there and keeps the repo ready if it becomes public.
 
+#### Path filters and required checks
+
+A workflow skipped by `on.pull_request.paths` leaves its checks "Pending", and a
+pull request that requires them cannot merge
+([GitHub docs](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/skip-workflow-runs)).
+`merge_group` documents no `paths` filter either.
+
+- Check is **not** required: a workflow-level `paths` filter is fine.
+- Check is **required** (it is a ruleset check, or the merge queue needs it): do not
+  filter at workflow level. Always trigger and gate inside the job: diff the changed
+  files with git, run the steps only on a match, otherwise succeed with a
+  "skipped" message. The `paths` input of
+  [make-target.yml](../.github/workflows/make-target.yml) does this; example in
+  [Ansible Lint](ansible-lint.md#ci-run-only-when-ansible-content-changes).
+
 ### Use Makefile targets
 
 Workflows call Makefile targets, not duplicate commands:
@@ -525,8 +540,9 @@ trigger, `types`, `paths`, `concurrency`, `permissions` and the draft guard.
 
 Inputs: `targets` (required, space-separated, one `make` call), `install-dev` (default
 `false`; also enables the pip cache), `python-version` (default `3.14`),
-`cache-dependency-path` (default empty: setup-python's own default), `runner`
-(default `ubuntu-latest`). Permissions: `contents: read`.
+`cache-dependency-path` (default empty: setup-python's own default), `paths`
+(default empty: always run; see [Path filters and required checks](#path-filters-and-required-checks)),
+`runner` (default `ubuntu-latest`). Permissions: `contents: read`.
 
 ### Caller example
 

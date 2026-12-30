@@ -524,7 +524,8 @@ The reusable workflow has no trigger other than `workflow_call`. The caller keep
 trigger, `types`, `paths`, `concurrency`, `permissions` and the draft guard.
 
 Inputs: `targets` (required, space-separated, one `make` call), `install-dev` (default
-`false`; also enables the pip cache), `python-version` (default `3.14`), `runner`
+`false`; also enables the pip cache), `python-version` (default `3.14`),
+`cache-dependency-path` (default empty: setup-python's own default), `runner`
 (default `ubuntu-latest`). Permissions: `contents: read`.
 
 ### Caller example
@@ -564,6 +565,7 @@ would reach every repo at once.
 | [test.yml](templates/workflows/test.yml) | `targets: test-coverage`, `install-dev: true` |
 | [quality.yml](templates/workflows/quality.yml) | `targets: test-format test-lint test-typecheck`, `install-dev: true` |
 | [test-reachability.yml](templates/workflows/test-reachability.yml) | `targets: test-reachability` |
+| `lint-ansible` (see [Ansible Lint](ansible-lint.md)) | `targets: lint-ansible`, `install-dev: true`, `python-version`, `cache-dependency-path` |
 | `test-links`, `test-markdown-lint` | `targets: test-links` / `targets: test-markdown-lint` (add `install-dev: true` when the target needs installed tools) |
 
 Sampled repos whose job bodies match (modulo Python version and target): `ap-common`,

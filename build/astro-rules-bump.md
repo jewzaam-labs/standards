@@ -3,8 +3,9 @@
 When a rule source repo pushes to main, CI opens (or updates) the one pull
 request in the GitOps repo that moves the pinned SHAs in
 `scripts/astro-rules.sources` and regenerates the PrometheusRules. It does
-exactly what `make bump-astro-rules` does. A person still reviews and merges
-the PR.
+exactly what `make bump-astro-rules` does. The PR carries the label
+`automated-review/skipped`, so the review orchestrator does not review it. A
+person still merges the PR.
 
 ## Rules
 
@@ -27,7 +28,8 @@ the PR.
    ```
 
    `gitops-repo` defaults to `jewzaam-labs/setup-k3s`, `reviewer` to
-   `jewzaam`, `label` to none.
+   `jewzaam`, `label` to `automated-review/skipped` (the PR is generated
+   content with a drift check, like an image pin; pass `label: ''` to review it).
 2. **Keep `paths` equal to the files listed in
    `scripts/astro-rules.sources` for that repo.** A file added to the sources
    file needs its path added to the caller. A path outside the list never
